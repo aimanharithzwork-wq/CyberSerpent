@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#060913">
+    <title>CyberSerpent - Ultimate 2D Neon Arcade</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            background-color: #04060d;
+            background-image: 
+                radial-gradient(circle at 50% 30%, rgba(0, 240, 255, 0.08) 0%, transparent 60%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 180, 0.06) 0%, transparent 50%);
+            color: #ffffff;
+            font-family: 'Rajdhani', 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            overflow: hidden;
+            padding: 10px;
+        }
+
+        #game-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 1280px;
+            position: relative;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.25), 0 0 25px rgba(255, 0, 180, 0.2);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid #00f0ff;
+            background: #080c19;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+        }
+
+        /* --- Scanline overlay effect --- */
+        .scanlines {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 5;
+            opacity: 0.6;
+        }
+
+        .instructions {
+            margin-top: 10px;
+            color: #88a0c0;
+            font-size: 14px;
+            text-align: center;
+            letter-spacing: 0.5px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 500;
+        }
+
+        .instructions span {
+            color: #00f0ff;
+            font-weight: bold;
+        }
+
+        /* --- Touch Controls & Controls Panel --- */
+        #touch-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 850px;
+            margin-top: 12px;
+            padding: 0 10px;
+            gap: 15px;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 54px);
+            grid-template-rows: repeat(3, 54px);
+            gap: 6px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dbtn {
+            background: rgba(8, 14, 28, 0.85);
+            border: 2px solid #00f0ff;
+            color: #00f0ff;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: background 0.1s, transform 0.1s, box-shadow 0.1s;
+        }
+
+        .dbtn:active, .dbtn.active {
+            background: #00f0ff;
+            color: #04060d;
+            box-shadow: 0 0 22px #00f0ff;
+            transform: scale(0.92);
+        }
+
+        .btn-up { grid-column: 2; grid-row: 1; }
+        .btn-left { grid-column: 1; grid-row: 2; }
+        .btn-center { grid-column: 2; grid-row: 2; border-color: #ff00b4; color: #ff00b4; font-size: 14px; }
+        .btn-right { grid-column: 3; grid-row: 2; }
+        .btn-down { grid-column: 2; grid-row: 3; }
+
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .panel-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .cyber-btn {
+            background: rgba(12, 16, 32, 0.85);
+            border: 2px solid #ff00b4;
+            color: #ff00b4;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 10px 18px;
+            border-radius: 8px;
+            box-shadow: 0 0 12px rgba(255, 0, 180, 0.25);
+            cursor: pointer;
+            touch-action: manipulation;
+            letter-spacing: 1px;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .cyber-btn:active, .cyber-btn.active {
+            background: #ff00b4;
+            color: #ffffff;
+            box-shadow: 0 0 20px #ff00b4;
+            transform: scale(0.95);
+        }
+
+        .cyber-btn.bgm-btn {
+            border-color: #ffe600;
+            color: #ffe600;
+            box-shadow: 0 0 12px rgba(255, 230, 0, 0.25);
+        }
+        .cyber-btn.bgm-btn:active, .cyber-btn.bgm-btn.active {
+            background: #ffe600;
+            color: #04060d;
+            box-shadow: 0 0 20px #ffe600;
+        }
+
+        @media (max-width: 650px) {
+            body {
+                padding: 4px;
+            }
+            .dpad {
+                grid-template-columns: repeat(3, 44px);
+                grid-template-rows: repeat(3, 44px);
+                gap: 4px;
+            }
+            .dbtn {
+                font-size: 16px;
+                border-radius: 8px;
+            }
+            .cyber-btn {
+                padding: 8px 12px;
+                font-size: 11px;
+            }
+            .instructions {
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-wrapper">
+        <div id="game-container">
+            <div class="scanlines"></div>
+            <canvas id="cyberCanvas" width="1280" height="720"></canvas>
+        </div>
+
+        <!-- Touch Controls & Extra Buttons -->
+        <div id="touch-controls">
+            <div class="dpad">
+                <button class="dbtn btn-up" id="btn-up" aria-label="Up">▲</button>
+                <button class="dbtn btn-left" id="btn-left" aria-label="Left">◀</button>
+                <button class="dbtn btn-center" id="btn-center" aria-label="Action">●</button>
+                <button class="dbtn btn-right" id="btn-right" aria-label="Right">▶</button>
+                <button class="dbtn btn-down" id="btn-down" aria-label="Down">▼</button>
+            </div>
+
+            <div class="control-panel">
+                <div class="panel-row">
+                    <button class="cyber-btn" id="btn-action">START / RESTART</button>
+                    <button class="cyber-btn" id="btn-pause">PAUSE</button>
+                </div>
+                <div class="panel-row">
+                    <button class="cyber-btn bgm-btn" id="btn-bgm">🎵 BGM: ON</button>
+                    <button class="cyber-btn" id="btn-skin-toggle" style="border-color: #00ff78; color: #00ff78;">🎨 SKIN</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            🎮 <span>WASD / Arrow Keys / Touch D-Pad / Swipe</span> to Move | <span>P</span> Pause | <span>R</span> Restart
+        </div>
+    </div>
+
+<script>
+// --- Web Audio Synth & Procedural Synthwave BGM Engine ---
+class SoundSynth {
+    constructor() {
+        this.ctx = null;
+        this.bgmEnabled = true;
+        this.bgmPlaying = false;
+        this.bgmInterval = null;
+        this.step = 0;
+    }
+    init() {
+        if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    triggerVibrate(pattern) {
+        if (navigator.vibrate) {
+            try { navigator.vibrate(pattern); } catch (e) {}
+        }
+    }
+
+    playEat() {
+        this.init();
+        this.triggerVibrate([25]);
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.08);
+    }
+
+    playPowerup() {
+        this.init();
+        this.triggerVibrate([40, 30, 40]);
+        if (!this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime + idx * 0.06);
+            gain.gain.setValueAtTime(0.15, this.ctx.currentTime + idx * 0.06);
+            gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + idx * 0.06 + 0.06);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(this.ctx.currentTime + idx * 0.06);
+            osc.stop(this.ctx.currentTime + idx * 0.06 + 0.06);
+        });
+    }
+
+    playPortal() {
+        this.init();
+        this.triggerVibrate([60]);
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(300, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, this.ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.18);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.18);
+    }
+
+    playDie() {
+        this.init();
+        this.triggerVibrate([150, 50, 150]);
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(350, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(30, this.ctx.currentTime + 0.55);
+        gain.gain.setValueAtTime(0.4, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.55);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.55);
+    }
+
+    playClick() {
+        this.init();
+        this.triggerVibrate([15]);
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(900, this.ctx.currentTime);
+        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.04);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.04);
+    }
+
+    playShield() {
+        this.init();
+        this.triggerVibrate([50, 20, 50]);
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(1200, this.ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.15);
+    }
+
+    playAchievement() {
+        this.init();
+        this.triggerVibrate([80, 40, 100]);
+        if (!this.ctx) return;
+        const notes = [440, 554.37, 659.25, 880];
+        notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime + idx * 0.08);
+            gain.gain.setValueAtTime(0.25, this.ctx.currentTime + idx * 0.08);
+            gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + idx * 0.08 + 0.12);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(this.ctx.currentTime + idx * 0.08);
+            osc.stop(this.ctx.currentTime + idx * 0.08 + 0.12);
+        });
+    }
+
+    // --- Procedural Synthwave BGM Loop ---
+    startBgm() {
+        if (this.bgmPlaying || !this.bgmEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        this.bgmPlaying = true;
+        const bassScale = [110, 110, 130.81, 110, 146.83, 110, 130.81, 98]; // A2, C3, D3, G2 bass synthline
+        const leadScale = [440, 523.25, 659.25, 587.33, 523.25, 440, 392];
+
+        this.step = 0;
+        this.bgmInterval = setInterval(() => {
+            if (!this.bgmPlaying || !this.ctx || this.ctx.state !== 'running') return;
+
+            const t = this.ctx.currentTime;
+
+            // Bass synth tick
+            const bassFreq = bassScale[this.step % bassScale.length];
+            const oscB = this.ctx.createOscillator();
+            const gainB = this.ctx.createGain();
+            oscB.type = 'sawtooth';
+            oscB.frequency.setValueAtTime(bassFreq * 0.5, t);
+            gainB.gain.setValueAtTime(0.06, t);
+            gainB.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+            oscB.connect(gainB);
+            gainB.connect(this.ctx.destination);
+            oscB.start(t);
+            oscB.stop(t + 0.14);
+
+            // Arpeggio Synth tick
+            if (this.step % 2 === 0) {
+                const leadFreq = leadScale[(this.step / 2) % leadScale.length];
+                const oscL = this.ctx.createOscillator();
+                const gainL = this.ctx.createGain();
+                oscL.type = 'sine';
+                oscL.frequency.setValueAtTime(leadFreq, t);
+                gainL.gain.setValueAtTime(0.04, t);
+                gainL.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+                oscL.connect(gainL);
+                gainL.connect(this.ctx.destination);
+                oscL.start(t);
+                oscL.stop(t + 0.2);
+            }
+
+            this.step++;
+        }, 140); // ~107 BPM 16th notes
+    }
+
+    stopBgm() {
+        this.bgmPlaying = false;
+        if (this.bgmInterval) {
+            clearInterval(this.bgmInterval);
+            this.bgmInterval = null;
+        }
+    }
+
+    toggleBgm() {
+        this.bgmEnabled = !this.bgmEnabled;
+        if (this.bgmEnabled) {
+            if (state === 'PLAYING') this.startBgm();
+        } else {
+            this.stopBgm();
+        }
+        return this.bgmEnabled;
+    }
+}
+
+// --- Particle Engine ---
+class ParticleEngine {
+    constructor() {
+        this.particles = [];
+    }
+    update(dt) {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.lifetime -= dt;
+            if (p.lifetime <= 0) {
+                this.particles.splice(i, 1);
+            } else {
+                p.vx *= (1 - 1.2 * dt);
+                p.vy *= (1 - 1.2 * dt);
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.size = p.initialSize * (p.lifetime / p.maxLifetime);
+            }
+        }
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const p of this.particles) {
+            const ratio = p.lifetime / p.maxLifetime;
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = ratio * ratio;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, Math.max(1, p.size), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+    emitFood(x, y, color, count = 35) {
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 80 + Math.random() * 240;
+            const lifetime = 0.4 + Math.random() * 0.5;
+            this.particles.push({
+                x, y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                color,
+                lifetime,
+                maxLifetime: lifetime,
+                initialSize: 3 + Math.random() * 4,
+                size: 3
+            });
+        }
+    }
+    emitPortal(x, y, color) {
+        for (let i = 0; i < 40; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 60 + Math.random() * 180;
+            const lifetime = 0.3 + Math.random() * 0.4;
+            this.particles.push({
+                x, y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                color,
+                lifetime,
+                maxLifetime: lifetime,
+                initialSize: 2 + Math.random() * 5,
+                size: 3
+            });
+        }
+    }
+    emitDeath(x, y, count = 120) {
+        const colors = ['#00ffff', '#ff00b4', '#ffe600', '#00ff78'];
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 100 + Math.random() * 500;
+            const lifetime = 0.6 + Math.random() * 1.0;
+            this.particles.push({
+                x, y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                lifetime,
+                maxLifetime: lifetime,
+                initialSize: 4 + Math.random() * 8,
+                size: 4
+            });
+        }
+    }
+}
+
+// --- Main Game Setup ---
+const canvas = document.getElementById('cyberCanvas');
+const ctx = canvas.getContext('2d');
+
+const synth = new SoundSynth();
+const particles = new ParticleEngine();
+
+const GRID_X = 32;
+const GRID_Y = 18;
+const CELL_SIZE = 40;
+
+let state = 'MENU'; // MENU, PLAYING, PAUSED, GAMEOVER
+let gameMode = 'arcade'; // 'arcade', 'classic', 'timeattack'
+let currentSkin = 'cyan'; // 'cyan', 'pink', 'emerald', 'gold'
+
+let score = 0;
+let highScore = localStorage.getItem('cyberSerpent_highScore') || 0;
+highScore = parseInt(highScore, 10);
+let multiplier = 1;
+let comboCount = 0;
+let comboTimer = 0;
+let timeAttackTimer = 60; // 60s for time attack mode
+
+// Screen Shake variables
+let shakeTimer = 0;
+let shakeIntensity = 0;
+
+function addScreenShake(intensity = 10, duration = 0.25) {
+    shakeIntensity = intensity;
+    shakeTimer = duration;
+}
+
+// Achievements System
+let achievements = JSON.parse(localStorage.getItem('cyberSerpent_achievements') || '{}');
+let activeBanner = null;
+
+function unlockAchievement(id, title, desc) {
+    if (achievements[id]) return;
+    achievements[id] = true;
+    localStorage.setItem('cyberSerpent_achievements', JSON.stringify(achievements));
+    synth.playAchievement();
+    activeBanner = { title, desc, timer: 3.5 };
+}
+
+// Snake & Grid Variables
+let snakeGrid = [];
+let prevSnakeGrid = [];
+let dir = { x: 1, y: 0 };
+let nextDir = { x: 1, y: 0 };
+let moveTimer = 0;
+let baseMoveInterval = 0.11;
+let moveInterval = 0.11;
+
+let speedBoostTimer = 0;
+let doublePointsTimer = 0;
+let shieldTimer = 0;
+let shieldActive = false;
+let magnetTimer = 0;
+let timeWarpTimer = 0;
+
+let food = { x: 15, y: 9, type: 'normal', timer: 0, duration: 0 };
+let portalA = { x: 4, y: 9, timer: 0 };
+let portalB = { x: 27, y: 9, timer: 0 };
+let portalCooldown = 0;
+let portalCountSession = 0;
+
+function spawnPortals() {
+    let valid = false;
+    let ax, ay, bx, by;
+    while (!valid) {
+        ax = Math.floor(2 + Math.random() * 8);
+        ay = Math.floor(3 + Math.random() * (GRID_Y - 5));
+        bx = Math.floor(GRID_X - 10 + Math.random() * 8);
+        by = Math.floor(3 + Math.random() * (GRID_Y - 5));
+        valid = !snakeGrid.some(s => (s.x === ax && s.y === ay) || (s.x === bx && s.y === by));
+    }
+    portalA = { x: ax, y: ay, timer: 0 };
+    portalB = { x: bx, y: by, timer: 0 };
+}
+
+function spawnFood() {
+    let valid = false;
+    let fx, fy;
+    while (!valid) {
+        fx = Math.floor(1 + Math.random() * (GRID_X - 2));
+        fy = Math.floor(2 + Math.random() * (GRID_Y - 3));
+        const onSnake = snakeGrid.some(s => s.x === fx && s.y === fy);
+        const onPortal = (fx === portalA.x && fy === portalA.y) || (fx === portalB.x && fy === portalB.y);
+        valid = !onSnake && !onPortal;
+    }
+
+    if (gameMode === 'classic') {
+        food = { x: fx, y: fy, type: 'normal', timer: 0, duration: 0, maxDuration: 0 };
+        return;
+    }
+
+    const rand = Math.random() * 100;
+    let type = 'normal';
+    let duration = 0;
+    if (rand < 8) { type = 'speed'; duration = 8; }
+    else if (rand < 16) { type = 'double'; duration = 8; }
+    else if (rand < 21) { type = 'shrink'; duration = 8; }
+    else if (rand < 26) { type = 'shield'; duration = 8; }
+    else if (rand < 31) { type = 'magnet'; duration = 8; }
+    else if (rand < 36) { type = 'timewarp'; duration = 8; }
+
+    food = { x: fx, y: fy, type, timer: 0, duration, maxDuration: duration };
+}
+
+function resetGame() {
+    score = 0;
+    multiplier = 1;
+    comboCount = 0;
+    comboTimer = 0;
+    timeAttackTimer = 60;
+    portalCountSession = 0;
+
+    snakeGrid = [];
+    prevSnakeGrid = [];
+    dir = { x: 1, y: 0 };
+    nextDir = { x: 1, y: 0 };
+    moveTimer = 0;
+    moveInterval = baseMoveInterval;
+
+    speedBoostTimer = 0;
+    doublePointsTimer = 0;
+    shieldTimer = 0;
+    shieldActive = false;
+    magnetTimer = 0;
+    timeWarpTimer = 0;
+    portalCooldown = 0;
+
+    const startX = 8;
+    const startY = 8;
+    for (let i = 0; i < 4; i++) {
+        snakeGrid.push({ x: startX - i, y: startY });
+        prevSnakeGrid.push({ x: startX - i, y: startY });
+    }
+
+    spawnPortals();
+    spawnFood();
+
+    if (synth.bgmEnabled) synth.startBgm();
+}
+
+// --- Direction & Controller Actions ---
+function triggerDirection(newDir) {
+    synth.init();
+    if (state === 'MENU') {
+        synth.playClick();
+        state = 'PLAYING';
+        resetGame();
+    } else if (state === 'PLAYING') {
+        if (newDir === 'UP' && dir.y === 0) nextDir = { x: 0, y: -1 };
+        else if (newDir === 'DOWN' && dir.y === 0) nextDir = { x: 0, y: 1 };
+        else if (newDir === 'LEFT' && dir.x === 0) nextDir = { x: -1, y: 0 };
+        else if (newDir === 'RIGHT' && dir.x === 0) nextDir = { x: 1, y: 0 };
+    } else if (state === 'GAMEOVER') {
+        synth.playClick();
+        state = 'PLAYING';
+        resetGame();
+    }
+}
+
+function triggerActionBtn() {
+    synth.init();
+    synth.playClick();
+    if (state === 'MENU' || state === 'GAMEOVER') {
+        state = 'PLAYING';
+        resetGame();
+    } else if (state === 'PLAYING') {
+        state = 'PAUSED';
+        synth.stopBgm();
+    } else if (state === 'PAUSED') {
+        state = 'PLAYING';
+        if (synth.bgmEnabled) synth.startBgm();
+    }
+}
+
+function triggerPauseBtn() {
+    synth.init();
+    synth.playClick();
+    if (state === 'PLAYING') {
+        state = 'PAUSED';
+        synth.stopBgm();
+    } else if (state === 'PAUSED') {
+        state = 'PLAYING';
+        if (synth.bgmEnabled) synth.startBgm();
+    }
+}
+
+// --- Keyboard Listener ---
+window.addEventListener('keydown', (e) => {
+    synth.init();
+    const key = e.key;
+
+    if (state === 'MENU') {
+        if (key === 'Enter' || key === ' ') {
+            synth.playClick();
+            state = 'PLAYING';
+            resetGame();
+        }
+    } else if (state === 'PLAYING') {
+        if (key === 'w' || key === 'W' || key === 'ArrowUp') triggerDirection('UP');
+        else if (key === 's' || key === 'S' || key === 'ArrowDown') triggerDirection('DOWN');
+        else if (key === 'a' || key === 'A' || key === 'ArrowLeft') triggerDirection('LEFT');
+        else if (key === 'd' || key === 'D' || key === 'ArrowRight') triggerDirection('RIGHT');
+        else if (key === 'p' || key === 'P' || key === 'Escape') triggerPauseBtn();
+    } else if (state === 'PAUSED') {
+        if (key === 'p' || key === 'P' || key === ' ' || key === 'Escape') triggerPauseBtn();
+        else if (key === 'm' || key === 'M') {
+            synth.playClick();
+            state = 'MENU';
+        }
+    } else if (state === 'GAMEOVER') {
+        if (key === 'r' || key === 'R' || key === 'Enter' || key === ' ') {
+            synth.playClick();
+            state = 'PLAYING';
+            resetGame();
+        } else if (key === 'm' || key === 'M') {
+            synth.playClick();
+            state = 'MENU';
+        }
+    }
+});
+
+// --- Touch & Buttons Event Listeners ---
+const btnUp = document.getElementById('btn-up');
+const btnDown = document.getElementById('btn-down');
+const btnLeft = document.getElementById('btn-left');
+const btnRight = document.getElementById('btn-right');
+const btnCenter = document.getElementById('btn-center');
+const btnAction = document.getElementById('btn-action');
+const btnPause = document.getElementById('btn-pause');
+const btnBgm = document.getElementById('btn-bgm');
+const btnSkinToggle = document.getElementById('btn-skin-toggle');
+
+function attachButtonHandler(el, action) {
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        action();
+    });
+}
+
+attachButtonHandler(btnUp, () => triggerDirection('UP'));
+attachButtonHandler(btnDown, () => triggerDirection('DOWN'));
+attachButtonHandler(btnLeft, () => triggerDirection('LEFT'));
+attachButtonHandler(btnRight, () => triggerDirection('RIGHT'));
+attachButtonHandler(btnCenter, () => triggerActionBtn());
+attachButtonHandler(btnAction, () => triggerActionBtn());
+attachButtonHandler(btnPause, () => triggerPauseBtn());
+
+attachButtonHandler(btnBgm, () => {
+    synth.init();
+    const enabled = synth.toggleBgm();
+    btnBgm.textContent = enabled ? '🎵 BGM: ON' : '🔇 BGM: OFF';
+});
+
+const skinList = ['cyan', 'pink', 'emerald', 'gold'];
+attachButtonHandler(btnSkinToggle, () => {
+    synth.init();
+    synth.playClick();
+    const idx = skinList.indexOf(currentSkin);
+    currentSkin = skinList[(idx + 1) % skinList.length];
+    btnSkinToggle.textContent = `🎨 ${currentSkin.toUpperCase()}`;
+});
+
+// Swipe Gestures
+let touchStartX = 0;
+let touchStartY = 0;
+
+canvas.addEventListener('touchstart', (e) => {
+    synth.init();
+    if (e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+    }
+}, { passive: true });
+
+canvas.addEventListener('touchend', (e) => {
+    if (e.changedTouches.length === 0) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    const minSwipeDist = 24;
+
+    if (Math.abs(dx) > minSwipeDist || Math.abs(dy) > minSwipeDist) {
+        if (Math.abs(dx) > Math.abs(dy)) {
+            triggerDirection(dx > 0 ? 'RIGHT' : 'LEFT');
+        } else {
+            triggerDirection(dy > 0 ? 'DOWN' : 'UP');
+        }
+    } else {
+        // Tap canvas
+        if (state === 'MENU' || state === 'GAMEOVER') {
+            triggerActionBtn();
+        } else if (state === 'PAUSED') {
+            triggerPauseBtn();
+        }
+    }
+}, { passive: true });
+
+canvas.addEventListener('click', (e) => {
+    synth.init();
+    const rect = canvas.getBoundingClientRect();
+    const clickX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+    const clickY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+
+    if (state === 'MENU') {
+        // Check mode selector buttons on menu overlay
+        if (clickY >= 270 && clickY <= 310) {
+            if (clickX >= 400 && clickX <= 490) { gameMode = 'arcade'; synth.playClick(); }
+            else if (clickX >= 510 && clickX <= 610) { gameMode = 'classic'; synth.playClick(); }
+            else if (clickX >= 630 && clickX <= 750) { gameMode = 'timeattack'; synth.playClick(); }
+            return;
+        }
+        triggerActionBtn();
+    } else if (state === 'GAMEOVER') {
+        triggerActionBtn();
+    } else if (state === 'PAUSED') {
+        triggerPauseBtn();
+    }
+});
+
+// --- Game Loop ---
+let lastTime = performance.now();
+
+function gameLoop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    update(dt);
+    render();
+
+    requestAnimationFrame(gameLoop);
+}
+
+function update(dt) {
+    particles.update(dt);
+    food.timer += dt;
+    portalA.timer += dt;
+    portalB.timer += dt;
+
+    if (shakeTimer > 0) shakeTimer -= dt;
+    if (activeBanner) {
+        activeBanner.timer -= dt;
+        if (activeBanner.timer <= 0) activeBanner = null;
+    }
+
+    if (state !== 'PLAYING') return;
+
+    if (gameMode === 'timeattack') {
+        timeAttackTimer -= dt;
+        if (timeAttackTimer <= 0) {
+            timeAttackTimer = 0;
+            synth.playDie();
+            addScreenShake(15, 0.4);
+            state = 'GAMEOVER';
+            synth.stopBgm();
+            return;
+        }
+    }
+
+    if (comboTimer > 0) {
+        comboTimer -= dt;
+        if (comboTimer <= 0) {
+            comboCount = 0;
+            multiplier = 1;
+        }
+    }
+
+    // Powerup Timers
+    if (speedBoostTimer > 0) {
+        speedBoostTimer -= dt;
+        moveInterval = baseMoveInterval * 0.55;
+    } else if (timeWarpTimer > 0) {
+        timeWarpTimer -= dt;
+        moveInterval = baseMoveInterval * 1.6;
+    } else {
+        moveInterval = baseMoveInterval;
+    }
+
+    if (doublePointsTimer > 0) doublePointsTimer -= dt;
+    if (magnetTimer > 0) magnetTimer -= dt;
+    if (shieldTimer > 0) {
+        shieldTimer -= dt;
+        if (shieldTimer <= 0) shieldActive = false;
+    }
+
+    if (portalCooldown > 0) portalCooldown -= dt;
+
+    if (food.type !== 'normal' && food.duration > 0) {
+        food.duration -= dt;
+        if (food.duration <= 0) spawnFood();
+    }
+
+    // Magnet Effect: pull food 1 cell towards snake head
+    if (magnetTimer > 0 && snakeGrid.length > 0 && Math.random() < 0.15) {
+        const head = snakeGrid[0];
+        if (food.x < head.x) food.x++;
+        else if (food.x > head.x) food.x--;
+        if (food.y < head.y) food.y++;
+        else if (food.y > head.y) food.y--;
+    }
+
+    moveTimer += dt;
+    if (moveTimer >= moveInterval) {
+        moveTimer -= moveInterval;
+        dir = { ...nextDir };
+        prevSnakeGrid = snakeGrid.map(s => ({ ...s }));
+
+        let head = { x: snakeGrid[0].x + dir.x, y: snakeGrid[0].y + dir.y };
+
+        // Portal Teleportation Logic (Arcade & TimeAttack)
+        if (gameMode !== 'classic' && portalCooldown <= 0) {
+            if (head.x === portalA.x && head.y === portalA.y) {
+                synth.playPortal();
+                particles.emitPortal(portalA.x * CELL_SIZE + CELL_SIZE * 0.5, portalA.y * CELL_SIZE + CELL_SIZE * 0.5, '#00ffff');
+                head = { x: portalB.x + dir.x, y: portalB.y + dir.y };
+                portalCooldown = 0.5;
+                portalCountSession++;
+                if (portalCountSession >= 3) {
+                    unlockAchievement('portal_traveler', 'Wormhole Traveler', 'Teleport 3 times in a game');
+                }
+            } else if (head.x === portalB.x && head.y === portalB.y) {
+                synth.playPortal();
+                particles.emitPortal(portalB.x * CELL_SIZE + CELL_SIZE * 0.5, portalB.y * CELL_SIZE + CELL_SIZE * 0.5, '#ff00b4');
+                head = { x: portalA.x + dir.x, y: portalA.y + dir.y };
+                portalCooldown = 0.5;
+                portalCountSession++;
+                if (portalCountSession >= 3) {
+                    unlockAchievement('portal_traveler', 'Wormhole Traveler', 'Teleport 3 times in a game');
+                }
+            }
+        }
+
+        snakeGrid.unshift(head);
+
+        // Check Food Hit
+        if (head.x === food.x && head.y === food.y) {
+            unlockAchievement('first_blood', 'First Blood', 'Eat your first food item');
+
+            comboCount++;
+            comboTimer = 4.0;
+            multiplier = Math.min(8, 1 + Math.floor(comboCount / 3));
+            if (multiplier >= 6) {
+                unlockAchievement('combo_master', 'Combo Master', 'Reach x6 score multiplier');
+            }
+
+            let pts = 10;
+            const fx = food.x * CELL_SIZE + CELL_SIZE * 0.5;
+            const fy = food.y * CELL_SIZE + CELL_SIZE * 0.5;
+
+            if (food.type === 'normal') {
+                synth.playEat();
+                particles.emitFood(fx, fy, '#ff00b4', 35);
+            } else {
+                synth.playPowerup();
+                addScreenShake(6, 0.2);
+                if (food.type === 'speed') {
+                    speedBoostTimer = 6; pts = 15;
+                    unlockAchievement('speed_demon', 'Speed Demon', 'Catch a Speed Boost powerup');
+                } else if (food.type === 'double') { doublePointsTimer = 8; pts = 20; }
+                else if (food.type === 'shrink') {
+                    if (snakeGrid.length > 2) snakeGrid.pop();
+                    if (snakeGrid.length > 2) snakeGrid.pop();
+                    pts = 25;
+                } else if (food.type === 'shield') {
+                    shieldActive = true;
+                    shieldTimer = 10;
+                    pts = 30;
+                } else if (food.type === 'magnet') {
+                    magnetTimer = 8; pts = 25;
+                    unlockAchievement('magnet_master', 'Magnet Master', 'Activate Food Magnet');
+                } else if (food.type === 'timewarp') {
+                    timeWarpTimer = 7; pts = 25;
+                }
+                particles.emitFood(fx, fy, getFoodColor(food.type), 45);
+            }
+
+            let finalPts = pts * multiplier;
+            if (doublePointsTimer > 0) finalPts *= 2;
+            score += finalPts;
+
+            if (score >= 1000) {
+                unlockAchievement('cyber_legend', 'Cyber Legend', 'Score 1,000+ points');
+            }
+
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('cyberSerpent_highScore', highScore);
+            }
+
+            spawnFood();
+        } else {
+            snakeGrid.pop();
+        }
+
+        // Check Collisions
+        const wallHit = head.x < 0 || head.x >= GRID_X || head.y < 1 || head.y >= GRID_Y;
+        const selfHit = snakeGrid.slice(1).some(s => s.x === head.x && s.y === head.y);
+
+        if (wallHit || selfHit) {
+            if (shieldActive) {
+                shieldActive = false;
+                shieldTimer = 0;
+                synth.playShield();
+                addScreenShake(8, 0.25);
+                if (wallHit) {
+                    if (head.x < 0) head.x = GRID_X - 1;
+                    else if (head.x >= GRID_X) head.x = 0;
+                    if (head.y < 1) head.y = GRID_Y - 1;
+                    else if (head.y >= GRID_Y) head.y = 1;
+                }
+            } else {
+                synth.playDie();
+                addScreenShake(18, 0.45);
+                particles.emitDeath(head.x * CELL_SIZE + CELL_SIZE * 0.5, head.y * CELL_SIZE + CELL_SIZE * 0.5, 130);
+                state = 'GAMEOVER';
+                synth.stopBgm();
+            }
+        }
+    }
+}
+
+function getFoodColor(type) {
+    if (type === 'normal') return '#ff00b4';
+    if (type === 'speed') return '#ffe600';
+    if (type === 'double') return '#aa00ff';
+    if (type === 'shrink') return '#00ff78';
+    if (type === 'shield') return '#00dcff';
+    if (type === 'magnet') return '#ff5500';
+    if (type === 'timewarp') return '#00ffff';
+    return '#ff00b4';
+}
+
+function getSkinColors(skin) {
+    if (skin === 'pink') return { head: '#ff00b4', bodyHue: 310 };
+    if (skin === 'emerald') return { head: '#00ff78', bodyHue: 140 };
+    if (skin === 'gold') return { head: '#ffe600', bodyHue: 50 };
+    return { head: '#00ffff', bodyHue: 190 }; // default cyan
+}
+
+function render() {
+    ctx.save();
+
+    // Apply Screen Shake
+    if (shakeTimer > 0) {
+        const dx = (Math.random() - 0.5) * shakeIntensity;
+        const dy = (Math.random() - 0.5) * shakeIntensity;
+        ctx.translate(dx, dy);
+    }
+
+    ctx.fillStyle = '#080c19';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Render Dynamic Grid
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.07)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= GRID_X; x++) {
+        ctx.beginPath();
+        ctx.moveTo(x * CELL_SIZE, CELL_SIZE);
+        ctx.lineTo(x * CELL_SIZE, GRID_Y * CELL_SIZE);
+        ctx.stroke();
+    }
+    for (let y = 1; y <= GRID_Y; y++) {
+        ctx.beginPath();
+        ctx.moveTo(0, y * CELL_SIZE);
+        ctx.lineTo(GRID_X * CELL_SIZE, y * CELL_SIZE);
+        ctx.stroke();
+    }
+
+    // Border
+    ctx.strokeStyle = 'rgba(0, 255, 255, 0.4)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(2, CELL_SIZE + 2, GRID_X * CELL_SIZE - 4, (GRID_Y - 1) * CELL_SIZE - 4);
+
+    if (state === 'PLAYING' || state === 'PAUSED' || state === 'GAMEOVER') {
+        // Render Portals (Arcade & TimeAttack)
+        if (gameMode !== 'classic') {
+            const renderPortal = (p, color) => {
+                const px = p.x * CELL_SIZE + CELL_SIZE * 0.5;
+                const py = p.y * CELL_SIZE + CELL_SIZE * 0.5;
+                const rot = p.timer * 4;
+
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(rot);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 15;
+                ctx.beginPath();
+                ctx.arc(0, 0, CELL_SIZE * 0.42, 0, Math.PI * 1.5);
+                ctx.stroke();
+                ctx.restore();
+            };
+            renderPortal(portalA, '#00ffff');
+            renderPortal(portalB, '#ff00b4');
+        }
+
+        // Render Food
+        const fx = food.x * CELL_SIZE + CELL_SIZE * 0.5;
+        const fy = food.y * CELL_SIZE + CELL_SIZE * 0.5;
+        const pulse = 1 + 0.14 * Math.sin(food.timer * 7);
+        const fColor = getFoodColor(food.type);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = fColor;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.arc(fx, fy, CELL_SIZE * 0.6 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = fColor;
+        ctx.beginPath();
+        ctx.arc(fx, fy, CELL_SIZE * 0.38 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Render Snake with interpolation & skin colors
+        const skinTheme = getSkinColors(currentSkin);
+        const t = Math.min(1, Math.max(0, moveTimer / moveInterval));
+        for (let i = snakeGrid.length - 1; i >= 0; i--) {
+            const cur = snakeGrid[i];
+            const prev = prevSnakeGrid[i] || cur;
+            const sx = (prev.x + (cur.x - prev.x) * t) * CELL_SIZE + CELL_SIZE * 0.5;
+            const sy = (prev.y + (cur.y - prev.y) * t) * CELL_SIZE + CELL_SIZE * 0.5;
+            const ratio = i / Math.max(1, snakeGrid.length - 1);
+            const radius = (CELL_SIZE * 0.42) * (1 - ratio * 0.35);
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = i === 0 ? skinTheme.head : `hsl(${skinTheme.bodyHue}, 100%, 50%)`;
+            ctx.globalAlpha = i === 0 ? 0.4 : 0.22;
+            ctx.beginPath();
+            ctx.arc(sx, sy, radius * 1.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.fillStyle = i === 0 ? skinTheme.head : `hsl(${skinTheme.bodyHue + ratio * 30}, 100%, ${55 - ratio * 15}%)`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (i === 0) {
+                // Eyes
+                ctx.fillStyle = '#ffffff';
+                const ex = sx + dir.x * radius * 0.4;
+                const ey = sy + dir.y * radius * 0.4;
+                ctx.beginPath();
+                ctx.arc(ex - dir.y * 5, ey + dir.x * 5, 3, 0, Math.PI * 2);
+                ctx.arc(ex + dir.y * 5, ey - dir.x * 5, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
+
+    particles.draw(ctx);
+
+    // Render HUD Bar
+    ctx.fillStyle = 'rgba(6, 10, 20, 0.92)';
+    ctx.fillRect(0, 0, canvas.width, CELL_SIZE);
+    ctx.strokeStyle = 'rgba(0, 220, 255, 0.4)';
+    ctx.strokeRect(0, 0, canvas.width, CELL_SIZE);
+
+    ctx.font = '700 18px Orbitron, sans-serif';
+    ctx.fillStyle = '#00ffff';
+    ctx.textAlign = 'left';
+    let hudText = `SCORE: ${score}   HIGH: ${highScore}`;
+    if (multiplier > 1) hudText += `   x${multiplier}`;
+    if (gameMode === 'timeattack') hudText += `   TIME: ${Math.ceil(timeAttackTimer)}s`;
+    ctx.fillText(hudText, 18, 26);
+
+    // Active powerups badges
+    let badgeX = 820;
+    const renderBadge = (txt, color, val) => {
+        ctx.fillStyle = 'rgba(10, 15, 28, 0.8)';
+        ctx.strokeStyle = color;
+        ctx.fillRect(badgeX, 5, 120, 30);
+        ctx.strokeRect(badgeX, 5, 120, 30);
+        ctx.fillStyle = color;
+        ctx.font = '700 12px Orbitron';
+        ctx.fillText(`${txt} ${val.toFixed(1)}s`, badgeX + 8, 24);
+        badgeX += 128;
+    };
+
+    if (speedBoostTimer > 0) renderBadge('SPEED', '#ffe600', speedBoostTimer);
+    if (doublePointsTimer > 0) renderBadge('2X PTS', '#aa00ff', doublePointsTimer);
+    if (shieldActive) renderBadge('SHIELD', '#00dcff', shieldTimer);
+    if (magnetTimer > 0) renderBadge('MAGNET', '#ff5500', magnetTimer);
+    if (timeWarpTimer > 0) renderBadge('SLOW', '#00ffff', timeWarpTimer);
+
+    // Render Achievement Popup Banner
+    if (activeBanner) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(8, 14, 30, 0.95)';
+        ctx.strokeStyle = '#ffe600';
+        ctx.lineWidth = 2;
+        ctx.fillRect(440, 15, 400, 50);
+        ctx.strokeRect(440, 15, 400, 50);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffe600';
+        ctx.font = '700 15px Orbitron';
+        ctx.fillText(`🏆 UNLOCKED: ${activeBanner.title}`, 640, 35);
+        ctx.fillStyle = '#88c0ff';
+        ctx.font = '500 12px Rajdhani';
+        ctx.fillText(activeBanner.desc, 640, 55);
+        ctx.restore();
+    }
+
+    // Overlays
+    if (state === 'MENU') {
+        ctx.fillStyle = 'rgba(8, 12, 24, 0.94)';
+        ctx.strokeStyle = '#00ffff';
+        ctx.lineWidth = 2;
+        ctx.fillRect(320, 130, 640, 460);
+        ctx.strokeRect(320, 130, 640, 460);
+
+        ctx.textAlign = 'center';
+        ctx.font = '900 48px Orbitron, sans-serif';
+        ctx.fillStyle = '#00ffff';
+        ctx.fillText('CYBER SERPENT', 640, 205);
+
+        ctx.font = '700 18px Rajdhani';
+        ctx.fillStyle = '#ff00b4';
+        ctx.fillText('ULTIMATE 2D NEON ARCADE', 640, 245);
+
+        // Mode Selectors
+        ctx.font = '700 14px Orbitron';
+        ctx.fillStyle = gameMode === 'arcade' ? '#00ffff' : '#557799';
+        ctx.fillText('[ ARCADE ]', 445, 295);
+        ctx.fillStyle = gameMode === 'classic' ? '#00ffff' : '#557799';
+        ctx.fillText('[ CLASSIC ]', 560, 295);
+        ctx.fillStyle = gameMode === 'timeattack' ? '#00ffff' : '#557799';
+        ctx.fillText('[ TIME ATTACK ]', 690, 295);
+
+        ctx.font = '700 22px Orbitron';
+        ctx.fillStyle = '#ffe600';
+        ctx.fillText('TAP SCREEN / PRESS START', 640, 370);
+
+        ctx.font = '500 15px Rajdhani';
+        ctx.fillStyle = '#88c0ff';
+        ctx.fillText('SWIPE / D-PAD / WASD TO MOVE', 640, 420);
+
+        ctx.font = '500 13px Rajdhani';
+        ctx.fillStyle = '#00ff78';
+        ctx.fillText(`CURRENT SKIN: ${currentSkin.toUpperCase()} | HIGH SCORE: ${highScore}`, 640, 465);
+    } else if (state === 'PAUSED') {
+        ctx.fillStyle = 'rgba(4, 6, 12, 0.75)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = 'rgba(12, 16, 30, 0.95)';
+        ctx.strokeStyle = '#ffe600';
+        ctx.fillRect(420, 230, 440, 250);
+        ctx.strokeRect(420, 230, 440, 250);
+
+        ctx.textAlign = 'center';
+        ctx.font = '900 36px Orbitron';
+        ctx.fillStyle = '#ffe600';
+        ctx.fillText('GAME PAUSED', 640, 305);
+
+        ctx.font = '700 16px Orbitron';
+        ctx.fillStyle = '#00ffff';
+        ctx.fillText('TAP SCREEN / PRESS PAUSE TO RESUME', 640, 385);
+    } else if (state === 'GAMEOVER') {
+        ctx.fillStyle = 'rgba(10, 4, 8, 0.88)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = 'rgba(18, 10, 20, 0.95)';
+        ctx.strokeStyle = '#ff0078';
+        ctx.fillRect(340, 160, 600, 400);
+        ctx.strokeRect(340, 160, 600, 400);
+
+        ctx.textAlign = 'center';
+        ctx.font = '900 44px Orbitron';
+        ctx.fillStyle = '#ff0078';
+        ctx.fillText('SYSTEM CRASH', 640, 235);
+
+        ctx.font = '700 22px Orbitron';
+        ctx.fillStyle = '#00ffff';
+        ctx.fillText(`FINAL SCORE: ${score}`, 640, 305);
+
+        ctx.font = '700 18px Rajdhani';
+        ctx.fillStyle = '#ffe600';
+        ctx.fillText(`HIGH SCORE: ${highScore}`, 640, 350);
+
+        ctx.font = '700 20px Orbitron';
+        ctx.fillStyle = '#00ff78';
+        ctx.fillText('TAP SCREEN / PRESS RESTART', 640, 430);
+    }
+
+    ctx.restore();
+}
+
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "cyberserpent",
+  "version": "1.0.0",
+  "description": "CyberSerpent - Modern 2D Neon Arcade",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "package": "electron-packager . CyberSerpent --platform=win32 --arch=x64 --out=dist --overwrite"
+  },
+  "keywords": [
+    "game",
+    "arcade",
+    "neon",
+    "snake"
+  ],
+  "author": "CyberSerpent Team",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^43.2.0",
+    "electron-packager": "^17.1.2"
+  }
+}
